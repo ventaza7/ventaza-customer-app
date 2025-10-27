@@ -1,0 +1,157 @@
+version: 1
+
+# Xcode Cloud Configuration for Ventaza Customer App
+# This file defines the CI/CD pipeline for iOS app deployment
+
+workflows:
+  # Beta Deployment Workflow
+  beta-deployment:
+    name: "Beta Deployment"
+    description: "Build and deploy beta version to TestFlight"
+    
+    trigger:
+      branches:
+        - develop
+        - beta
+      pull_requests:
+        target_branches:
+          - main
+          - master
+    
+    environment:
+      xcode_version: "15.0"
+      macos_version: "14.0"
+      
+    variables:
+      BUILD_CONFIGURATION: Release
+      SCHEME: Runner
+      ARCHIVE_PATH: build/ios/archive/Runner.xcarchive
+      EXPORT_PATH: build/ios/ipa
+      
+    steps:
+      - name: "Setup Environment"
+        script: .xcode-cloud/ci_post_clone.sh
+        
+      - name: "Pre-build Setup"
+        script: .xcode-cloud/ci_pre_xcodebuild.sh
+        
+      - name: "Run Tests"
+        action: test
+        scheme: Runner
+        destination: platform=iOS Simulator,name=iPhone 15,OS=latest
+        
+      - name: "Build Archive"
+        action: archive
+        scheme: Runner
+        configuration: Release
+        
+      - name: "Export IPA"
+        action: export
+        archive_path: $ARCHIVE_PATH
+        export_options: ios/ExportOptions-Beta.plist
+        
+      - name: "Upload to TestFlight"
+        action: upload
+        destination: testflight
+        
+    post_actions:
+      - name: "Notify Team"
+        script: |
+          echo "Beta build completed successfully!"
+          echo "Build Number: $CI_BUILD_NUMBER"
+          echo "Branch: $CI_BRANCH"
+
+  # Production Deployment Workflow  
+  production-deployment:
+    name: "Production Deployment"
+    description: "Build and deploy production version to App Store"
+    
+    trigger:
+      branches:
+        - main
+        - master
+      tags:
+        - "v*"
+      manual: true
+    
+    environment:
+      xcode_version: "15.0"
+      macos_version: "14.0"
+      
+    variables:
+      BUILD_CONFIGURATION: Release
+      SCHEME: Runner
+      ARCHIVE_PATH: build/ios/archive/Runner.xcarchive
+      EXPORT_PATH: build/ios/ipa
+      
+    steps:
+      - name: "Setup Environment"
+        script: .xcode-cloud/ci_post_clone.sh
+        
+      - name: "Pre-build Setup"
+        script: .xcode-cloud/ci_pre_xcodebuild.sh
+        
+      - name: "Run Unit Tests"
+        action: test
+        scheme: Runner
+        destination: platform=iOS Simulator,name=iPhone 15,OS=latest
+        
+      - name: "Run Integration Tests"
+        action: test
+        scheme: Runner
+        test_plan: IntegrationTests
+        destination: platform=iOS Simulator,name=iPhone 15,OS=latest
+        
+      - name: "Build Archive"
+        action: archive
+        scheme: Runner
+        configuration: Release
+        
+      - name: "Export IPA"
+        action: export
+        archive_path: $ARCHIVE_PATH
+        export_options: ios/ExportOptions-Production.plist
+        
+      - name: "Upload to App Store"
+        action: upload
+        destination: app_store
+        
+    post_actions:
+      - name: "Create Release Notes"
+        script: |
+          echo "Production build completed successfully!"
+          echo "Version: $(grep 'version:' pubspec.yaml | cut -d ' ' -f 2)"
+          echo "Build Number: $CI_BUILD_NUMBER"
+          echo "Tag: $CI_TAG"
+
+# Global Settings
+settings:
+  # Code Signing
+  code_signing:
+    automatic: true
+    
+  # Build Settings
+  build_settings:
+    ENABLE_BITCODE: false
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "12.0"
+    
+  # Environment Variables
+  environment_variables:
+    FLUTTER_ROOT: "$HOME/flutter"
+    PATH: "$HOME/flutter/bin:$PATH"
+    
+  # Notifications
+  notifications:
+    email:
+      - developer@ventaza.com
+    slack:
+      webhook_url: "$SLACK_WEBHOOK_URL"
+      
+  # Artifacts
+  artifacts:
+    retention_days: 30
+    include:
+      - "build/ios/ipa/*.ipa"
+      - "build/ios/archive/*.xcarchive"
+      - "flutter_logs.txt"

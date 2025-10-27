@@ -1,0 +1,279 @@
+name: ArgoCD GitOps Sync
+
+on:
+  push:
+    branches: [ main, develop, staging ]
+    paths:
+      - 'k8s/**'
+      - 'argocd/**'
+      - 'docker_config/**'
+  workflow_run:
+    workflows: ["AI-Enhanced CI/CD Pipeline"]
+    types:
+      - completed
+    branches: [ main, develop, staging ]
+
+env:
+  ARGOCD_SERVER: ${{ secrets.ARGOCD_SERVER }}
+  ARGOCD_AUTH_TOKEN: ${{ secrets.ARGOCD_AUTH_TOKEN }}
+  KUBECTL_VERSION: '1.28.0'
+
+jobs:
+  argocd-sync:
+    name: ArgoCD Application Sync
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion == 'success' || github.event_name == 'push'
+    
+    strategy:
+      matrix:
+        environment: 
+          - name: development
+            branch: develop
+            namespace: ventaza-dev
+            app: ventaza-customer-dev
+          - name: staging  
+            branch: staging
+            namespace: ventaza-staging
+            app: ventaza-customer-staging
+          - name: production
+            branch: main
+            namespace: ventaza-prod
+            app: ventaza-customer-prod
+            
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        
+    - name: Setup ArgoCD CLI
+      run: |
+        curl -sSL -o argocd-linux-amd64 https://github.com/argoproj/argo-cd/releases/latest/download/argocd-linux-amd64
+        sudo install -m 555 argocd-linux-amd64 /usr/local/bin/argocd
+        rm argocd-linux-amd64
+        
+    - name: Setup kubectl
+      uses: azure/setup-kubectl@v3
+      with:
+        version: ${{ env.KUBECTL_VERSION }}
+        
+    - name: ArgoCD Login
+      run: |
+        argocd login ${{ env.ARGOCD_SERVER }} \
+          --auth-token ${{ env.ARGOCD_AUTH_TOKEN }} \
+          --insecure
+          
+    - name: Check Environment Match
+      id: env-check
+      run: |
+        if [[ "${{ github.ref_name }}" == "${{ matrix.environment.branch }}" ]]; then
+          echo "deploy=true" >> $GITHUB_OUTPUT
+          echo "✅ Branch matches environment: ${{ matrix.environment.name }}"
+        else
+          echo "deploy=false" >> $GITHUB_OUTPUT
+          echo "⏭️ Skipping ${{ matrix.environment.name }} - branch mismatch"
+        fi
+        
+    - name: Update Application Manifests
+      if: steps.env-check.outputs.deploy == 'true'
+      run: |
+        # Update image tags in Kubernetes manifests
+        IMAGE_TAG="${{ github.sha }}"
+        
+        # Update deployment manifest
+        sed -i "s|image: ventaza/customer:.*|image: ventaza/customer:${IMAGE_TAG}|g" \
+          argocd/overlays/${{ matrix.environment.name }}/kustomization.yaml
+          
+        # Update configmap with environment-specific values
+        kubectl create configmap ventaza-config \
+          --from-env-file=docker_config/.env.${{ matrix.environment.name }} \
+          --dry-run=client -o yaml > \
+          argocd/overlays/${{ matrix.environment.name }}/configmap.yaml
+          
+    - name: Validate Kubernetes Manifests
+      if: steps.env-check.outputs.deploy == 'true'
+      run: |
+        # Validate all Kubernetes manifests
+        kubectl apply --dry-run=client --validate=true \
+          -k argocd/overlays/${{ matrix.environment.name }}
+          
+    - name: ArgoCD Application Sync
+      if: steps.env-check.outputs.deploy == 'true'
+      run: |
+        # Sync the application
+        argocd app sync ${{ matrix.environment.app }} \
+          --timeout 600 \
+          --retry-limit 3 \
+          --retry-backoff-duration 30s
+          
+        # Wait for sync to complete
+        argocd app wait ${{ matrix.environment.app }} \
+          --timeout 600 \
+          --health
+          
+    - name: Get Application Status
+      if: steps.env-check.outputs.deploy == 'true'
+      id: app-status
+      run: |
+        STATUS=$(argocd app get ${{ matrix.environment.app }} -o json | jq -r '.status.sync.status')
+        HEALTH=$(argocd app get ${{ matrix.environment.app }} -o json | jq -r '.status.health.status')
+        
+        echo "sync-status=$STATUS" >> $GITHUB_OUTPUT
+        echo "health-status=$HEALTH" >> $GITHUB_OUTPUT
+        
+        echo "📊 Application Status:"
+        echo "  Sync: $STATUS"
+        echo "  Health: $HEALTH"
+        
+    - name: Rollback on Failure
+      if: steps.env-check.outputs.deploy == 'true' && (steps.app-status.outputs.sync-status != 'Synced' || steps.app-status.outputs.health-status != 'Healthy')
+      run: |
+        echo "🔄 Rolling back due to sync/health failure"
+        
+        # Get previous successful revision
+        PREV_REVISION=$(argocd app history ${{ matrix.environment.app }} \
+          --output json | jq -r '.[1].revision // "HEAD~1"')
+          
+        # Rollback to previous revision
+        argocd app rollback ${{ matrix.environment.app }} $PREV_REVISION
+        
+        # Wait for rollback to complete
+        argocd app wait ${{ matrix.environment.app }} \
+          --timeout 300 \
+          --health
+          
+    - name: Update Deployment Status
+      if: steps.env-check.outputs.deploy == 'true'
+      uses: actions/github-script@v6
+      with:
+        script: |
+          const status = '${{ steps.app-status.outputs.sync-status }}' === 'Synced' && 
+                        '${{ steps.app-status.outputs.health-status }}' === 'Healthy' ? 'success' : 'failure';
+          
+          await github.rest.repos.createDeploymentStatus({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            deployment_id: context.payload.deployment?.id || 0,
+            state: status,
+            environment: '${{ matrix.environment.name }}',
+            description: `ArgoCD sync ${status} for ${{ matrix.environment.app }}`,
+            target_url: `${{ env.ARGOCD_SERVER }}/applications/${{ matrix.environment.app }}`
+          });
+
+  # Progressive delivery with Argo Rollouts
+  progressive-deployment:
+    name: Progressive Deployment
+    runs-on: ubuntu-latest
+    needs: argocd-sync
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Setup ArgoCD CLI
+      run: |
+        curl -sSL -o argocd-linux-amd64 https://github.com/argoproj/argo-cd/releases/latest/download/argocd-linux-amd64
+        sudo install -m 555 argocd-linux-amd64 /usr/local/bin/argocd
+        rm argocd-linux-amd64
+        
+    - name: Setup Argo Rollouts CLI
+      run: |
+        curl -LO https://github.com/argoproj/argo-rollouts/releases/latest/download/kubectl-argo-rollouts-linux-amd64
+        chmod +x ./kubectl-argo-rollouts-linux-amd64
+        sudo mv ./kubectl-argo-rollouts-linux-amd64 /usr/local/bin/kubectl-argo-rollouts
+        
+    - name: ArgoCD Login
+      run: |
+        argocd login ${{ env.ARGOCD_SERVER }} \
+          --auth-token ${{ env.ARGOCD_AUTH_TOKEN }} \
+          --insecure
+          
+    - name: Start Canary Deployment
+      run: |
+        # Promote to canary (10% traffic)
+        kubectl argo rollouts promote ventaza-customer-rollout \
+          -n ventaza-prod
+          
+        # Wait for canary analysis
+        kubectl argo rollouts get rollout ventaza-customer-rollout \
+          -n ventaza-prod --watch --timeout 300s
+          
+    - name: Canary Analysis
+      id: canary-analysis
+      run: |
+        # Check canary metrics
+        CANARY_SUCCESS_RATE=$(kubectl get analysisrun -n ventaza-prod \
+          -l rollout=ventaza-customer-rollout \
+          --sort-by=.metadata.creationTimestamp \
+          -o jsonpath='{.items[-1].status.phase}')
+          
+        if [[ "$CANARY_SUCCESS_RATE" == "Successful" ]]; then
+          echo "canary-passed=true" >> $GITHUB_OUTPUT
+          echo "✅ Canary analysis passed"
+        else
+          echo "canary-passed=false" >> $GITHUB_OUTPUT
+          echo "❌ Canary analysis failed"
+        fi
+        
+    - name: Promote or Abort
+      run: |
+        if [[ "${{ steps.canary-analysis.outputs.canary-passed }}" == "true" ]]; then
+          echo "🚀 Promoting canary to full deployment"
+          kubectl argo rollouts promote ventaza-customer-rollout \
+            -n ventaza-prod --full
+        else
+          echo "🛑 Aborting canary deployment"
+          kubectl argo rollouts abort ventaza-customer-rollout \
+            -n ventaza-prod
+        fi
+
+  # Notification and monitoring
+  deployment-notification:
+    name: Deployment Notifications
+    runs-on: ubuntu-latest
+    needs: [argocd-sync, progressive-deployment]
+    if: always()
+    
+    steps:
+    - name: Generate Deployment Report
+      id: report
+      run: |
+        REPORT="🚀 GitOps Deployment Report\n"
+        REPORT+="📦 Commit: ${{ github.sha }}\n"
+        REPORT+="🌿 Branch: ${{ github.ref_name }}\n"
+        REPORT+="📊 ArgoCD Sync: ${{ needs.argocd-sync.result }}\n"
+        
+        if [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
+          REPORT+="🎯 Progressive Deployment: ${{ needs.progressive-deployment.result }}\n"
+        fi
+        
+        echo "report=$REPORT" >> $GITHUB_OUTPUT
+        
+    - name: Slack Notification
+      uses: 8398a7/action-slack@v3
+      with:
+        status: custom
+        custom_payload: |
+          {
+            "text": "${{ steps.report.outputs.report }}",
+            "attachments": [
+              {
+                "color": "${{ needs.argocd-sync.result == 'success' && 'good' || 'danger' }}",
+                "fields": [
+                  {
+                    "title": "ArgoCD Server",
+                    "value": "${{ env.ARGOCD_SERVER }}",
+                    "short": true
+                  },
+                  {
+                    "title": "Deployment Time",
+                    "value": "${{ github.event.head_commit.timestamp }}",
+                    "short": true
+                  }
+                ]
+              }
+            ]
+          }
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK }}

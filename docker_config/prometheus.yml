@@ -1,0 +1,292 @@
+# =============================================================================
+# Prometheus Configuration for Ventaza Customer App
+# =============================================================================
+# This configuration sets up monitoring for the Ventaza Customer application,
+# including application metrics, infrastructure metrics, and alerting rules.
+# =============================================================================
+
+# =============================================================================
+# Global Configuration
+# =============================================================================
+global:
+  # How frequently to scrape targets by default
+  scrape_interval: 15s
+  
+  # How long until a scrape request times out
+  scrape_timeout: 10s
+  
+  # How frequently to evaluate rules
+  evaluation_interval: 15s
+  
+  # External labels to add to any time series or alerts
+  external_labels:
+    cluster: 'ventaza-customer'
+    environment: 'production'
+    region: 'us-east-1'
+
+# =============================================================================
+# Alerting Configuration
+# =============================================================================
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - alertmanager:9093
+      timeout: 10s
+      api_version: v2
+
+# =============================================================================
+# Rule Files
+# =============================================================================
+rule_files:
+  - "alert_rules.yml"
+  - "recording_rules.yml"
+
+# =============================================================================
+# Scrape Configurations
+# =============================================================================
+scrape_configs:
+  
+  # =============================================================================
+  # Prometheus Self-Monitoring
+  # =============================================================================
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+    scrape_interval: 30s
+    metrics_path: /metrics
+    
+  # =============================================================================
+  # Ventaza Customer Application Metrics
+  # =============================================================================
+  - job_name: 'ventaza-customer-app'
+    static_configs:
+      - targets: 
+        - 'ventaza-customer-prod:9090'
+        - 'ventaza-customer-dev:9090'
+    scrape_interval: 15s
+    metrics_path: /metrics
+    scrape_timeout: 10s
+    honor_labels: true
+    params:
+      format: ['prometheus']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: 'ventaza-customer-prod:9090'
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'go_.*'
+        action: drop
+        
+  # =============================================================================
+  # Nginx Metrics
+  # =============================================================================
+  - job_name: 'nginx'
+    static_configs:
+      - targets: ['nginx-proxy:9113']
+    scrape_interval: 30s
+    metrics_path: /metrics
+    
+  # =============================================================================
+  # Redis Metrics
+  # =============================================================================
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+    scrape_interval: 30s
+    metrics_path: /metrics
+    
+  # =============================================================================
+  # PostgreSQL Metrics
+  # =============================================================================
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+    scrape_interval: 30s
+    metrics_path: /metrics
+    
+  # =============================================================================
+  # Node Exporter (System Metrics)
+  # =============================================================================
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['node-exporter:9100']
+    scrape_interval: 30s
+    metrics_path: /metrics
+    
+  # =============================================================================
+  # cAdvisor (Container Metrics)
+  # =============================================================================
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets: ['cadvisor:8080']
+    scrape_interval: 30s
+    metrics_path: /metrics
+    
+  # =============================================================================
+  # Docker Daemon Metrics
+  # =============================================================================
+  - job_name: 'docker'
+    static_configs:
+      - targets: ['docker-host:9323']
+    scrape_interval: 30s
+    metrics_path: /metrics
+    
+  # =============================================================================
+  # Blackbox Exporter (External Monitoring)
+  # =============================================================================
+  - job_name: 'blackbox-http'
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+        - https://customer.ventaza.com
+        - https://api.ventaza.com/health
+        - https://staging.ventaza.com
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+        
+  # =============================================================================
+  # SSL Certificate Monitoring
+  # =============================================================================
+  - job_name: 'blackbox-ssl'
+    metrics_path: /probe
+    params:
+      module: [tcp_connect]
+    static_configs:
+      - targets:
+        - customer.ventaza.com:443
+        - api.ventaza.com:443
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+        
+  # =============================================================================
+  # Custom Application Metrics
+  # =============================================================================
+  - job_name: 'ventaza-custom-metrics'
+    static_configs:
+      - targets: ['ventaza-customer-prod:8080']
+    scrape_interval: 15s
+    metrics_path: /api/metrics
+    bearer_token_file: /etc/prometheus/tokens/app-token
+    tls_config:
+      insecure_skip_verify: true
+    honor_labels: true
+    
+  # =============================================================================
+  # Flutter Web Performance Metrics
+  # =============================================================================
+  - job_name: 'flutter-web-metrics'
+    static_configs:
+      - targets: ['ventaza-customer-prod:80']
+    scrape_interval: 60s
+    metrics_path: /api/performance-metrics
+    params:
+      format: ['prometheus']
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'flutter_.*'
+        action: keep
+        
+  # =============================================================================
+  # API Gateway Metrics
+  # =============================================================================
+  - job_name: 'api-gateway'
+    static_configs:
+      - targets: ['api-gateway:9090']
+    scrape_interval: 15s
+    metrics_path: /metrics
+    
+  # =============================================================================
+  # Load Balancer Metrics
+  # =============================================================================
+  - job_name: 'load-balancer'
+    static_configs:
+      - targets: ['load-balancer:9101']
+    scrape_interval: 30s
+    metrics_path: /stats/prometheus
+    
+  # =============================================================================
+  # CDN Metrics (if applicable)
+  # =============================================================================
+  - job_name: 'cdn-metrics'
+    static_configs:
+      - targets: ['cdn-exporter:9102']
+    scrape_interval: 300s  # 5 minutes
+    metrics_path: /metrics
+    
+  # =============================================================================
+  # Business Metrics
+  # =============================================================================
+  - job_name: 'business-metrics'
+    static_configs:
+      - targets: ['ventaza-customer-prod:8080']
+    scrape_interval: 60s
+    metrics_path: /api/business-metrics
+    params:
+      format: ['prometheus']
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'business_.*'
+        action: keep
+
+# =============================================================================
+# Remote Write Configuration (for long-term storage)
+# =============================================================================
+# remote_write:
+#   - url: "https://prometheus-remote-write.example.com/api/v1/write"
+#     basic_auth:
+#       username: "prometheus"
+#       password: "your-password"
+#     write_relabel_configs:
+#       - source_labels: [__name__]
+#         regex: 'go_.*'
+#         action: drop
+
+# =============================================================================
+# Remote Read Configuration
+# =============================================================================
+# remote_read:
+#   - url: "https://prometheus-remote-read.example.com/api/v1/read"
+#     basic_auth:
+#       username: "prometheus"
+#       password: "your-password"
+
+# =============================================================================
+# Storage Configuration
+# =============================================================================
+# storage:
+#   tsdb:
+#     retention.time: 30d
+#     retention.size: 50GB
+#     wal-compression: true
+
+# =============================================================================
+# Notes:
+# =============================================================================
+# 1. Adjust scrape intervals based on your monitoring requirements
+# 2. Configure alerting rules in alert_rules.yml
+# 3. Set up recording rules in recording_rules.yml for complex queries
+# 4. Monitor Prometheus itself for performance and storage usage
+# 5. Consider using service discovery for dynamic environments
+# 6. Secure metrics endpoints with authentication where necessary
+# 7. Use label relabeling to organize and filter metrics effectively
+# 8. Set up remote storage for long-term metric retention
+# 9. Monitor SSL certificate expiration dates
+# 10. Create custom dashboards in Grafana for visualization
+# =============================================================================

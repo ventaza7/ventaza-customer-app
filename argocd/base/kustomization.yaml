@@ -1,0 +1,61 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+metadata:
+  name: ventaza-customer-base
+  annotations:
+    config.kubernetes.io/local-config: "true"
+
+resources:
+  - deployment.yaml
+  - rollout.yaml
+  - monitoring.yaml
+  - rbac.yaml
+
+commonLabels:
+  app: ventaza-customer
+  managed-by: argocd
+
+commonAnnotations:
+  app.kubernetes.io/name: ventaza-customer
+  app.kubernetes.io/part-of: ventaza-platform
+  app.kubernetes.io/managed-by: argocd
+
+images:
+  - name: ventaza/customer
+    newTag: latest
+
+configMapGenerator:
+  - name: ventaza-config
+    files:
+      - config/app.properties
+      - config/nginx.conf
+    options:
+      disableNameSuffixHash: true
+
+secretGenerator:
+  - name: ventaza-secrets
+    envs:
+      - secrets/.env.secrets
+    options:
+      disableNameSuffixHash: true
+
+replicas:
+  - name: ventaza-customer
+    count: 2
+
+patches:
+  - target:
+      kind: Deployment
+      name: ventaza-customer
+    patch: |-
+      - op: add
+        path: /spec/template/metadata/annotations/config.kubernetes.io~1depends-on
+        value: v1/ConfigMap/ventaza-config,v1/Secret/ventaza-secrets
+
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    app: ventaza-customer
+  annotations:
+    config.kubernetes.io/local-config: "true"

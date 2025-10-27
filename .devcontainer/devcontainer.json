@@ -1,0 +1,255 @@
+{
+  "name": "Ventaza Customer - Flutter Development",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "flutter-dev",
+  "workspaceFolder": "/workspace",
+  "shutdownAction": "stopCompose",
+
+  // Configure tool-specific properties
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "terminal.integrated.profiles.linux": {
+          "bash": {
+            "path": "/bin/bash"
+          }
+        },
+        
+        // Flutter & Dart settings
+        "dart.flutterSdkPath": "/usr/local/flutter",
+        "dart.sdkPath": "/usr/local/flutter/bin/cache/dart-sdk",
+        "dart.checkForSdkUpdates": false,
+        "dart.openDevTools": "flutter",
+        "dart.debugExternalPackageLibraries": true,
+        "dart.debugSdkLibraries": false,
+        "dart.analysisServerFolding": true,
+        "dart.previewFlutterUiGuides": true,
+        "dart.previewFlutterUiGuidesCustomTracking": true,
+        "dart.hotReloadOnSave": "always",
+        "dart.flutterHotReloadOnSave": "always",
+        
+        // Editor settings
+        "editor.formatOnSave": true,
+        "editor.formatOnType": true,
+        "editor.codeActionsOnSave": {
+          "source.fixAll": true,
+          "source.organizeImports": true
+        },
+        "editor.rulers": [80, 120],
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true,
+        "editor.detectIndentation": false,
+        
+        // File associations
+        "files.associations": {
+          "*.dart": "dart",
+          "*.yaml": "yaml",
+          "*.yml": "yaml",
+          "pubspec.yaml": "yaml",
+          "analysis_options.yaml": "yaml"
+        },
+        
+        // Git settings
+        "git.autofetch": true,
+        "git.enableSmartCommit": true,
+        "git.confirmSync": false,
+        
+        // AI and productivity settings
+        "github.copilot.enable": {
+          "*": true,
+          "yaml": true,
+          "plaintext": false,
+          "markdown": true,
+          "dart": true
+        },
+        
+        // Testing settings
+        "dart.runPubGetOnPubspecChanges": "always",
+        "dart.showTestCodeLens": true,
+        "dart.showMainCodeLens": true,
+        
+        // Performance settings
+        "dart.analysisServerFolding": true,
+        "dart.closingLabels": true,
+        "dart.enableCompletionCommitCharacters": true,
+        
+        // Docker settings
+        "docker.showStartPage": false,
+        
+        // SonarLint settings
+        "sonarlint.rules": {
+          "dart:S1186": "off",
+          "dart:S125": "off"
+        }
+      },
+      
+      "extensions": [
+        // Flutter & Dart
+        "Dart-Code.dart-code",
+        "Dart-Code.flutter",
+        
+        // AI & Productivity
+        "GitHub.copilot",
+        "GitHub.copilot-chat",
+        "ms-vscode.vscode-ai",
+        "TabNine.tabnine-vscode",
+        
+        // Code Quality & Analysis
+        "SonarSource.sonarlint-vscode",
+        "ms-vscode.vscode-eslint",
+        "bradlc.vscode-tailwindcss",
+        "streetsidesoftware.code-spell-checker",
+        
+        // Git & Version Control
+        "eamodio.gitlens",
+        "GitHub.vscode-pull-request-github",
+        "GitHub.vscode-github-actions",
+        "ms-vscode.vscode-github-issue-notebooks",
+        
+        // Docker & Kubernetes
+        "ms-azuretools.vscode-docker",
+        "ms-kubernetes-tools.vscode-kubernetes-tools",
+        "redhat.vscode-yaml",
+        
+        // Testing & Debugging
+        "hbenl.vscode-test-explorer",
+        "ms-vscode.test-adapter-converter",
+        "ryanluker.vscode-coverage-gutters",
+        
+        // Utilities
+        "ms-vscode.vscode-json",
+        "redhat.vscode-xml",
+        "ms-vscode.hexeditor",
+        "ms-vscode.vscode-markdown",
+        "yzhang.markdown-all-in-one",
+        
+        // Theme & UI
+        "PKief.material-icon-theme",
+        "zhuangtongfa.Material-theme",
+        "ms-vscode.theme-tomorrowkit",
+        
+        // API & Documentation
+        "humao.rest-client",
+        "42Crunch.vscode-openapi",
+        "ms-vscode.vscode-swagger-viewer",
+        
+        // Performance & Monitoring
+        "ms-vscode.vscode-performance",
+        "ms-vscode.vscode-memory-viewer"
+      ]
+    }
+  },
+
+  // Features to add to the dev container
+  "features": {
+    "ghcr.io/devcontainers/features/common-utils:2": {
+      "installZsh": true,
+      "configureZshAsDefaultShell": true,
+      "installOhMyZsh": true,
+      "upgradePackages": true,
+      "username": "vscode",
+      "userUid": "1000",
+      "userGid": "1000"
+    },
+    "ghcr.io/devcontainers/features/git:1": {
+      "ppa": true,
+      "version": "latest"
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {
+      "installDirectlyFromGitHubRelease": true,
+      "version": "latest"
+    },
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "moby": true,
+      "azureDnsAutoDetection": true,
+      "installDockerBuildx": true,
+      "version": "latest"
+    },
+    "ghcr.io/devcontainers/features/kubectl-helm-minikube:1": {
+      "version": "latest",
+      "helm": "latest",
+      "minikube": "none"
+    },
+    "ghcr.io/devcontainers/features/node:1": {
+      "nodeGypDependencies": true,
+      "version": "18",
+      "nvmVersion": "latest"
+    }
+  },
+
+  // Use 'forwardPorts' to make a list of ports inside the container available locally
+  "forwardPorts": [
+    3000,    // Flutter web dev server
+    8080,    // API server
+    9090,    // Prometheus
+    3001,    // Grafana
+    6379,    // Redis
+    5432,    // PostgreSQL
+    9000,    // SonarQube
+    4040     // Flutter DevTools
+  ],
+
+  // Port attributes
+  "portsAttributes": {
+    "3000": {
+      "label": "Flutter Web App",
+      "onAutoForward": "notify"
+    },
+    "8080": {
+      "label": "API Server",
+      "onAutoForward": "silent"
+    },
+    "9090": {
+      "label": "Prometheus",
+      "onAutoForward": "silent"
+    },
+    "3001": {
+      "label": "Grafana",
+      "onAutoForward": "silent"
+    },
+    "4040": {
+      "label": "Flutter DevTools",
+      "onAutoForward": "openPreview"
+    }
+  },
+
+  // Use 'postCreateCommand' to run commands after the container is created
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+
+  // Use 'postStartCommand' to run commands after the container starts
+  "postStartCommand": "bash .devcontainer/post-start.sh",
+
+  // Configure tool-specific properties
+  "remoteUser": "vscode",
+
+  // Environment variables
+  "containerEnv": {
+    "FLUTTER_ROOT": "/usr/local/flutter",
+    "FLUTTER_HOME": "/usr/local/flutter",
+    "PATH": "/usr/local/flutter/bin:/usr/local/flutter/bin/cache/dart-sdk/bin:${PATH}",
+    "PUB_CACHE": "/home/vscode/.pub-cache",
+    "ANDROID_HOME": "/usr/local/android-sdk",
+    "ANDROID_SDK_ROOT": "/usr/local/android-sdk",
+    "CHROME_EXECUTABLE": "/usr/bin/google-chrome-stable",
+    "DEVELOPMENT_MODE": "true",
+    "ENABLE_AI_TOOLS": "true"
+  },
+
+  // Mounts
+  "mounts": [
+    "source=${localWorkspaceFolder}/.pub-cache,target=/home/vscode/.pub-cache,type=bind,consistency=cached",
+    "source=${localWorkspaceFolder}/.gradle,target=/home/vscode/.gradle,type=bind,consistency=cached",
+    "source=${localWorkspaceFolder}/.android,target=/home/vscode/.android,type=bind,consistency=cached"
+  ],
+
+  // Lifecycle scripts
+  "initializeCommand": "echo 'Initializing Ventaza Customer development environment...'",
+  "onCreateCommand": "echo 'Container created successfully!'",
+
+  // Override the default command
+  "overrideCommand": false,
+
+  // Wait for user to attach before starting
+  "waitFor": "postCreateCommand"
+}

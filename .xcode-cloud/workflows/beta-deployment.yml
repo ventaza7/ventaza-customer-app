@@ -1,0 +1,89 @@
+name: Beta Deployment
+description: Build and deploy beta version to TestFlight
+
+on:
+  push:
+    branches:
+      - develop
+      - beta
+  pull_request:
+    branches:
+      - main
+      - master
+
+jobs:
+  build-and-test:
+    name: Build and Test
+    runs-on: macos-latest
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        
+      - name: Setup Flutter
+        run: |
+          flutter --version
+          flutter pub get
+          
+      - name: Run Flutter Tests
+        run: |
+          flutter test
+          
+      - name: Build iOS (Debug)
+        run: |
+          cd ios
+          flutter build ios --debug --no-codesign
+          
+  deploy-beta:
+    name: Deploy to TestFlight
+    runs-on: macos-latest
+    needs: build-and-test
+    if: github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/beta'
+    
+    environment:
+      name: beta
+      
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        
+      - name: Setup Flutter
+        run: |
+          flutter --version
+          flutter pub get
+          
+      - name: Build iOS Archive
+        run: |
+          flutter build ios --release --no-codesign
+          
+      - name: Archive and Upload to TestFlight
+        env:
+          SCHEME: Runner
+          CONFIGURATION: Release
+          ARCHIVE_PATH: build/ios/archive/Runner.xcarchive
+          EXPORT_PATH: build/ios/ipa
+        run: |
+          cd ios
+          xcodebuild -workspace Runner.xcworkspace \
+            -scheme $SCHEME \
+            -configuration $CONFIGURATION \
+            -destination generic/platform=iOS \
+            -archivePath $ARCHIVE_PATH \
+            archive
+            
+          xcodebuild -exportArchive \
+            -archivePath $ARCHIVE_PATH \
+            -exportPath $EXPORT_PATH \
+            -exportOptionsPlist ExportOptions-Beta.plist
+            
+          xcrun altool --upload-app \
+            --type ios \
+            --file "$EXPORT_PATH/Runner.ipa" \
+            --username "$APPLE_ID" \
+            --password "$APP_SPECIFIC_PASSWORD"
+
+post-actions:
+  - name: Notify Team
+    if: always()
+    run: |
+      echo "Beta deployment completed with status: ${{ job.status }}"

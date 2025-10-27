@@ -1,0 +1,220 @@
+version: '3.8'
+
+services:
+  flutter-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VARIANT: ubuntu-22.04
+        FLUTTER_VERSION: 3.16.0
+        NODE_VERSION: 18
+    volumes:
+      - ../..:/workspace:cached
+      - flutter-pub-cache:/home/vscode/.pub-cache
+      - flutter-gradle-cache:/home/vscode/.gradle
+      - flutter-android-cache:/home/vscode/.android
+      - /var/run/docker.sock:/var/run/docker-host.sock
+    environment:
+      - FLUTTER_ROOT=/usr/local/flutter
+      - FLUTTER_HOME=/usr/local/flutter
+      - PUB_CACHE=/home/vscode/.pub-cache
+      - ANDROID_HOME=/usr/local/android-sdk
+      - ANDROID_SDK_ROOT=/usr/local/android-sdk
+      - CHROME_EXECUTABLE=/usr/bin/google-chrome-stable
+      - DEVELOPMENT_MODE=true
+      - ENABLE_AI_TOOLS=true
+      - DATABASE_URL=postgresql://ventaza_user:ventaza_pass@postgres-dev:5432/ventaza_dev
+      - REDIS_URL=redis://redis-dev:6379
+    ports:
+      - "3000:3000"   # Flutter web dev server
+      - "4040:4040"   # Flutter DevTools
+      - "8080:8080"   # API server
+      - "9229:9229"   # Node.js debug port
+    depends_on:
+      - postgres-dev
+      - redis-dev
+    networks:
+      - ventaza-dev-network
+    command: sleep infinity
+    user: vscode
+    working_dir: /workspace
+
+  # Development Database
+  postgres-dev:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ventaza_dev
+      POSTGRES_USER: ventaza_user
+      POSTGRES_PASSWORD: ventaza_pass
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    volumes:
+      - postgres-dev-data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d
+    ports:
+      - "5432:5432"
+    networks:
+      - ventaza-dev-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ventaza_user -d ventaza_dev"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Development Redis
+  redis-dev:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass redis_dev_pass
+    volumes:
+      - redis-dev-data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - ventaza-dev-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # SonarQube for code quality
+  sonarqube-dev:
+    image: sonarqube:10-community
+    restart: unless-stopped
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://postgres-dev:5432/sonarqube
+      SONAR_JDBC_USERNAME: ventaza_user
+      SONAR_JDBC_PASSWORD: ventaza_pass
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: true
+    volumes:
+      - sonarqube-data:/opt/sonarqube/data
+      - sonarqube-logs:/opt/sonarqube/logs
+      - sonarqube-extensions:/opt/sonarqube/extensions
+    ports:
+      - "9000:9000"
+    depends_on:
+      - postgres-dev
+    networks:
+      - ventaza-dev-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9000/api/system/status || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Prometheus for monitoring
+  prometheus-dev:
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    volumes:
+      - ../docker_config/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - ventaza-dev-network
+
+  # Grafana for visualization
+  grafana-dev:
+    image: grafana/grafana:latest
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin123
+      GF_USERS_ALLOW_SIGN_UP: false
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus-dev
+    networks:
+      - ventaza-dev-network
+
+  # Mailhog for email testing
+  mailhog-dev:
+    image: mailhog/mailhog:latest
+    restart: unless-stopped
+    ports:
+      - "1025:1025"  # SMTP
+      - "8025:8025"  # Web UI
+    networks:
+      - ventaza-dev-network
+
+  # MinIO for S3-compatible storage
+  minio-dev:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    volumes:
+      - minio-data:/data
+    ports:
+      - "9001:9001"  # Console
+      - "9002:9000"  # API
+    networks:
+      - ventaza-dev-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  # Nginx for local reverse proxy
+  nginx-dev:
+    image: nginx:alpine
+    restart: unless-stopped
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/conf.d:/etc/nginx/conf.d
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - flutter-dev
+    networks:
+      - ventaza-dev-network
+
+volumes:
+  flutter-pub-cache:
+    driver: local
+  flutter-gradle-cache:
+    driver: local
+  flutter-android-cache:
+    driver: local
+  postgres-dev-data:
+    driver: local
+  redis-dev-data:
+    driver: local
+  sonarqube-data:
+    driver: local
+  sonarqube-logs:
+    driver: local
+  sonarqube-extensions:
+    driver: local
+  prometheus-data:
+    driver: local
+  grafana-data:
+    driver: local
+  minio-data:
+    driver: local
+
+networks:
+  ventaza-dev-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

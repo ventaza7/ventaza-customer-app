@@ -1,0 +1,202 @@
+{
+  "project_info": {
+    "project_number": "771763723446",
+    "project_id": "ventaza-82599",
+    "storage_bucket": "ventaza-82599.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:771763723446:android:e6c21c01687a48997e5a17",
+        "android_client_info": {
+          "package_name": "com.ventaza.customerapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "771763723446-86d5gvqa6jg7ogpvkutrjrj60h9qrc52.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ventaza.customerapp",
+            "certificate_hash": "8e8ba06dfbf9ce02f512e7b62e2cc0ddd8d75ccf"
+          }
+        },
+        {
+          "client_id": "771763723446-b5kaco9hj0t20h2t3de3epbdd9t954gt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC2n76oZ3XTvJ42KaGLpifIMYd2CYpUOgg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "771763723446-b5kaco9hj0t20h2t3de3epbdd9t954gt.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "771763723446-aj381um18k5cs3602q87slt80l9aoi6b.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.ventaza.customerapp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:771763723446:android:be4101259b1a94d27e5a17",
+        "android_client_info": {
+          "package_name": "com.ventaza.customers"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "771763723446-7jfvl6rhou0lb33picusm9ome4os3rft.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ventaza.customers",
+            "certificate_hash": "15f0e250b60d28a4682a5cce61bcc87869d3dd40"
+          }
+        },
+        {
+          "client_id": "771763723446-aktufv4dad114nbhoekeprcad4au7lkj.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ventaza.customers",
+            "certificate_hash": "92b3d33d08925c43410a10b5252218f1f7a7a5e0"
+          }
+        },
+        {
+          "client_id": "771763723446-b5kaco9hj0t20h2t3de3epbdd9t954gt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC2n76oZ3XTvJ42KaGLpifIMYd2CYpUOgg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "771763723446-b5kaco9hj0t20h2t3de3epbdd9t954gt.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "771763723446-aj381um18k5cs3602q87slt80l9aoi6b.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.ventaza.customerapp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:771763723446:android:015f333b1ee249c57e5a17",
+        "android_client_info": {
+          "package_name": "com.ventaza.partner"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "771763723446-b5kaco9hj0t20h2t3de3epbdd9t954gt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC2n76oZ3XTvJ42KaGLpifIMYd2CYpUOgg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "771763723446-b5kaco9hj0t20h2t3de3epbdd9t954gt.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "771763723446-aj381um18k5cs3602q87slt80l9aoi6b.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.ventaza.customerapp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:771763723446:android:1c97875475e27dd37e5a17",
+        "android_client_info": {
+          "package_name": "com.ventaza.shop"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "771763723446-28s1rv10lqc1vq5tf6dicfsf37i5e0vo.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ventaza.shop",
+            "certificate_hash": "15f0e250b60d28a4682a5cce61bcc87869d3dd40"
+          }
+        },
+        {
+          "client_id": "771763723446-4pcriguto6r32s95b6f689jvisap1jtf.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ventaza.shop",
+            "certificate_hash": "c693391fa6e410aaa133c51324107ac8b7c8629e"
+          }
+        },
+        {
+          "client_id": "771763723446-b1j88j60gsdn848qsa7g7c1la7uc58et.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ventaza.shop",
+            "certificate_hash": "da207f5667cde0b2c30e243a108ab8edd99b520c"
+          }
+        },
+        {
+          "client_id": "771763723446-b5kaco9hj0t20h2t3de3epbdd9t954gt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC2n76oZ3XTvJ42KaGLpifIMYd2CYpUOgg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "771763723446-b5kaco9hj0t20h2t3de3epbdd9t954gt.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "771763723446-aj381um18k5cs3602q87slt80l9aoi6b.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.ventaza.customerapp"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

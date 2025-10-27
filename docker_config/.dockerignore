@@ -1,0 +1,380 @@
+# =============================================================================
+# Docker Ignore Configuration for Ventaza Customer App
+# =============================================================================
+# This file specifies which files and directories should be excluded from
+# the Docker build context to optimize build performance and reduce image size.
+# =============================================================================
+
+# =============================================================================
+# Version Control Systems
+# =============================================================================
+.git
+.gitignore
+.gitattributes
+.gitmodules
+.github/
+.gitlab-ci.yml
+.gitlab/
+
+# =============================================================================
+# Flutter & Dart Specific
+# =============================================================================
+# Build outputs
+build/
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+pubspec.lock
+
+# Flutter web build
+web/build/
+
+# Flutter iOS build
+ios/build/
+ios/Runner.xcworkspace/
+ios/Runner.xcodeproj/project.xcworkspace/
+ios/Runner.xcodeproj/xcuserdata/
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+ios/Flutter/Generated.xcconfig
+ios/Flutter/app.flx
+ios/Flutter/app.zip
+ios/Flutter/flutter_assets/
+ios/ServiceDefinitions.json
+
+# Flutter Android build
+android/app/build/
+android/build/
+android/.gradle/
+android/captures/
+android/gradlew
+android/gradlew.bat
+android/local.properties
+android/key.properties
+android/.idea/
+android/app/src/main/java/io/flutter/plugins/
+
+# Flutter macOS build
+macos/build/
+macos/Flutter/ephemeral/
+macos/Flutter/GeneratedPluginRegistrant.swift
+
+# Flutter Linux build
+linux/build/
+linux/flutter/ephemeral/
+
+# Flutter Windows build
+windows/build/
+windows/flutter/ephemeral/
+
+# =============================================================================
+# IDE and Editor Files
+# =============================================================================
+# Visual Studio Code
+.vscode/
+*.code-workspace
+
+# IntelliJ IDEA / Android Studio
+.idea/
+*.iml
+*.ipr
+*.iws
+.idea_modules/
+atlassian-ide-plugin.xml
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.swp
+*.swo
+*~
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+auto-save-list
+tramp
+.\#*
+
+# =============================================================================
+# Operating System Files
+# =============================================================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.tmp
+*.temp
+Desktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# =============================================================================
+# Dependencies and Package Managers
+# =============================================================================
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm
+.yarn-integrity
+.pnp
+.pnp.js
+
+# Bower
+bower_components/
+
+# =============================================================================
+# Logs and Temporary Files
+# =============================================================================
+# Log files
+*.log
+logs/
+*.log.*
+log/
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+coverage/
+*.lcov
+.nyc_output
+
+# Temporary folders
+tmp/
+temp/
+.tmp/
+.temp/
+
+# =============================================================================
+# Environment and Configuration Files
+# =============================================================================
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*.local
+
+# Configuration files with sensitive data
+config/secrets.yml
+config/database.yml
+config/credentials.yml.enc
+config/master.key
+
+# Firebase configuration (keep template, exclude actual config)
+firebase-debug.log
+.firebase/
+.firebaserc
+firebase.json
+google-services.json
+GoogleService-Info.plist
+
+# =============================================================================
+# Testing and Quality Assurance
+# =============================================================================
+# Test coverage
+coverage/
+.coverage
+htmlcov/
+.tox/
+.pytest_cache/
+.cache/
+
+# SonarQube
+.sonar/
+.scannerwork/
+
+# =============================================================================
+# Documentation and README files (optional)
+# =============================================================================
+# Uncomment if you don't want documentation in Docker images
+# README.md
+# CHANGELOG.md
+# LICENSE
+# docs/
+
+# =============================================================================
+# Docker Related Files
+# =============================================================================
+# Docker files (exclude from context to avoid recursion)
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# Docker volumes and data
+docker-data/
+volumes/
+
+# =============================================================================
+# Security and Certificates
+# =============================================================================
+# Private keys and certificates
+*.pem
+*.key
+*.crt
+*.csr
+*.p12
+*.pfx
+*.jks
+keystore/
+certificates/
+
+# SSH keys
+.ssh/
+id_rsa*
+id_dsa*
+id_ecdsa*
+id_ed25519*
+
+# =============================================================================
+# Build Tools and CI/CD
+# =============================================================================
+# Gradle
+.gradle/
+gradle-wrapper.jar
+gradle-wrapper.properties
+
+# Maven
+target/
+.mvn/
+mvnw
+mvnw.cmd
+
+# CI/CD artifacts
+.circleci/
+.travis.yml
+.appveyor.yml
+.jenkins/
+Jenkinsfile
+.github/workflows/
+
+# =============================================================================
+# Backup and Archive Files
+# =============================================================================
+*.bak
+*.backup
+*.old
+*.orig
+*.rej
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+
+# =============================================================================
+# Database Files
+# =============================================================================
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+
+# =============================================================================
+# Media and Asset Files (Large Files)
+# =============================================================================
+# Uncomment if you want to exclude large media files
+# *.mp4
+# *.avi
+# *.mov
+# *.wmv
+# *.flv
+# *.webm
+# *.mp3
+# *.wav
+# *.flac
+# *.aac
+# *.ogg
+# *.wma
+
+# Large images (keep smaller ones for UI)
+# *.psd
+# *.ai
+# *.eps
+# *.tiff
+# *.tif
+
+# =============================================================================
+# Custom Application Specific
+# =============================================================================
+# Add any application-specific files or directories that should be excluded
+# from the Docker build context
+
+# Local development files
+local/
+dev-tools/
+scripts/local/
+
+# Performance profiling
+*.prof
+*.trace
+
+# Crash dumps
+*.dmp
+core.*
+
+# =============================================================================
+# Keep Essential Files (Explicitly Include)
+# =============================================================================
+# Use ! to explicitly include files that might be excluded by patterns above
+# !important-config.json
+# !assets/icons/
+# !lib/
+
+# =============================================================================
+# Notes:
+# =============================================================================
+# 1. This .dockerignore file is optimized for Flutter applications
+# 2. Patterns are processed in order - later patterns can override earlier ones
+# 3. Use ! prefix to explicitly include files that would otherwise be excluded
+# 4. Keep this file updated as your project structure evolves
+# 5. Test your Docker builds after modifying this file to ensure nothing breaks
+# =============================================================================

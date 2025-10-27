@@ -1,0 +1,125 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+metadata:
+  name: ventaza-customer-development
+  annotations:
+    config.kubernetes.io/local-config: "true"
+
+namespace: ventaza-dev
+
+resources:
+  - ../../base
+  - namespace.yaml
+
+commonLabels:
+  environment: development
+  tier: frontend
+
+commonAnnotations:
+  app.kubernetes.io/environment: development
+  app.kubernetes.io/version: develop
+
+images:
+  - name: ventaza/customer
+    newTag: develop-latest
+
+replicas:
+  - name: ventaza-customer
+    count: 1
+
+configMapGenerator:
+  - name: ventaza-config
+    behavior: merge
+    envs:
+      - .env.development
+    options:
+      disableNameSuffixHash: true
+
+secretGenerator:
+  - name: ventaza-secrets
+    behavior: merge
+    envs:
+      - .env.secrets.development
+    options:
+      disableNameSuffixHash: true
+
+patches:
+  # Development-specific patches
+  - target:
+      kind: Deployment
+      name: ventaza-customer
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/memory
+        value: "128Mi"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: "50m"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/memory
+        value: "256Mi"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/cpu
+        value: "200m"
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: DEBUG
+          value: "true"
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: LOG_LEVEL
+          value: "DEBUG"
+
+  # Service patch for development
+  - target:
+      kind: Service
+      name: ventaza-customer-service
+    patch: |-
+      - op: replace
+        path: /spec/type
+        value: ClusterIP
+      - op: remove
+        path: /metadata/annotations
+
+  # Ingress patch for development
+  - target:
+      kind: Ingress
+      name: ventaza-customer-ingress
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: customer-dev.ventaza.com
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: customer-dev.ventaza.com
+      - op: replace
+        path: /spec/tls/0/secretName
+        value: ventaza-customer-dev-tls
+
+  # HPA patch for development (disable)
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: ventaza-customer-hpa
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 1
+      - op: replace
+        path: /spec/maxReplicas
+        value: 2
+
+patchesStrategicMerge:
+  - development-config.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    environment: development
+  annotations:
+    config.kubernetes.io/local-config: "true"

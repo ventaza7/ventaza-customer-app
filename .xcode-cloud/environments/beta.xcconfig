@@ -1,0 +1,39 @@
+// Beta Environment Configuration
+// This file contains environment-specific settings for beta builds
+
+// App Configuration
+PRODUCT_BUNDLE_IDENTIFIER = com.ventaza.customer.beta
+PRODUCT_NAME = Ventaza Beta
+DISPLAY_NAME = Ventaza Beta
+
+// Build Configuration
+FLUTTER_BUILD_MODE = release
+FLUTTER_TARGET = lib/main.dart
+
+// Code Signing
+CODE_SIGN_STYLE = Automatic
+DEVELOPMENT_TEAM = YOUR_TEAM_ID_HERE
+PROVISIONING_PROFILE_SPECIFIER = Ventaza Customer Beta
+
+// API Configuration
+API_BASE_URL = https://admin.ventaza.in
+API_ENVIRONMENT = beta
+
+// Firebase Configuration
+FIREBASE_CONFIG_FILE = GoogleService-Info-Beta.plist
+
+// App Store Configuration
+SKIP_INSTALL = NO
+ONLY_ACTIVE_ARCH = NO
+
+// Deployment Target
+IPHONEOS_DEPLOYMENT_TARGET = 12.0
+
+// Build Settings
+ENABLE_BITCODE = NO
+SWIFT_VERSION = 5.0
+CLANG_ENABLE_MODULES = YES
+
+// Debug Information
+DEBUG_INFORMATION_FORMAT = dwarf-with-dsym
+STRIP_INSTALLED_PRODUCT = YES
